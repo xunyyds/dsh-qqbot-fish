@@ -1,10 +1,10 @@
 # dsh-qqbot-fish
 
-鱼的工具箱，单插件部署。适配官方 QQ 机器人（`@tencent-connect/dsh-qqbot`），不再依赖旧 NapCat 中继（8641/8645）。
+鱼的工具箱：单插件部署，适配官方 QQ 机器人（`@tencent-connect/dsh-qqbot`）。
 
 ## 功能
 
-- **QQ 工具**：发消息 / 发图 / 传文件 / 撤回 / 群与成员信息，全部走官方 OpenAPI（凭据读 profile 的 cordis.patch.yml，token 自动缓存）。官方平台没有的能力（群管、拍一拍、改资料）明确提示，不留空壳。
+- **QQ 工具**：发消息 / 发图 / 传文件 / 撤回 / 群与成员信息，全部走官方 OpenAPI（凭据读 profile 的 cordis.patch.yml，token 自动缓存）。官方平台没有的能力不提供。
 - **QQ 控制台面板**：概览 / 连接 / 群 / 人设 / 记忆 / 门禁 / 诊断，dsh-go 原生界面。
 - **门禁**：只认本轮触发者（官方插件内存登记，轮末即弃）；非老大不给动账号。
 - **适配层**：影响官方客户端的行为集中在一处，`/root/.dsh/fish-soul/fish-adapt.json` 写 `{"enabled":false}` 可整体关闭。
