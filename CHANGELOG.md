@@ -43,6 +43,8 @@
 - `engines.node` 提到 `>=22.5.0`（`node:sqlite` 从 22.5 才有）。
 - `package.json` 去掉 `private`，补 repository / homepage / bugs / license /
   author / keywords 与 `npm test`、`npm run check`。
+- README 改按 DSH 官方仓库的写法：只留安装、工具、门禁、配置入口等事实，
+  完整环境变量表、错误码与排障移到 `docs/dsh-qqbot-fish-guide.docx`。
 
 ### Fixed
 
