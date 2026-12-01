@@ -20,7 +20,6 @@ function readConfig(env) {
       SESSIONS_DIR: c.SESSIONS_DIR,
       MAX_MESSAGE_LEN: c.MAX_MESSAGE_LEN,
       MAX_TOOL_TEXT_LEN: c.MAX_TOOL_TEXT_LEN,
-      IDENTITY_EXTRA_NAMES: c.IDENTITY_EXTRA_NAMES,
       SPLIT_MARKERS: c.SPLIT_MARKERS,
       SEND_MAX_RETRIES: c.SEND_MAX_RETRIES,
     }));
@@ -69,13 +68,11 @@ test('数字与列表都能用环境变量覆盖', () => {
   const c = readConfig({
     QQBOT_MAX_MESSAGE_LEN: '1200',
     QQBOT_MAX_TOOL_TEXT_LEN: '80',
-    QQBOT_IDENTITY_EXTRA: 'Qwen,豆包',
     QQBOT_SPLIT_MARKERS: '[[BR]],<br>',
     QQBOT_SEND_MAX_RETRIES: '0',
   })
   assert.equal(c.MAX_MESSAGE_LEN, 1200)
   assert.equal(c.MAX_TOOL_TEXT_LEN, 80)
-  assert.deepEqual(c.IDENTITY_EXTRA_NAMES, ['Qwen', '豆包'])
   assert.deepEqual(c.SPLIT_MARKERS, ['[[BR]]', '<br>'])
   assert.equal(c.SEND_MAX_RETRIES, 0)
 })

@@ -1,12 +1,7 @@
-// 出站处理：分条 / 静默 / 身份保密。标记与名单都来自 config，这里只测行为。
+// 出站处理：分条 / 静默 / 长度切分。标记来自 config，这里只测行为。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
-import { splitReply, isSilentReply, scrubIdentity, processOutbound } from '../lib/outbound-filter.js'
-
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+import { splitReply, isSilentReply, processOutbound } from '../lib/outbound-filter.js'
 
 test('没有标记就整条返回', () => {
   assert.deepEqual(splitReply('就一句话'), ['就一句话'])
@@ -78,28 +73,7 @@ test('带正文或普通方括号不算静默', () => {
   assert.equal(isSilentReply(''), false)
 })
 
-test('模型名 / 厂商名被替换成「内部设定」，出现几次换几次', () => {
-  assert.equal(scrubIdentity('我是 DeepSeek-V3'), '我是 内部设定')
-  assert.equal(scrubIdentity('DeepSeek 和 DeepSeek'), '内部设定 和 内部设定')
-  assert.equal(scrubIdentity('用 GPT-4 和 Claude'), '用 内部设定 和 内部设定')
-  assert.equal(scrubIdentity('腾讯混元大模型'), '腾讯内部设定大模型')
-  assert.equal(scrubIdentity('今天群里很热闹'), '今天群里很热闹')
-})
-
-test('processOutbound：静默返回 null，正常返回分条并清洗', () => {
-  assert.equal(processOutbound('[不回]'), null)
-  const parts = processOutbound('我是 DeepSeek[[BR]]第二段', {})
-  assert.deepEqual(parts, ['我是 内部设定', '第二段'])
-})
-
-test('用户可以在环境变量里追加要抹掉的名字', () => {
-  const script = `
-    const m = await import(${JSON.stringify(join(ROOT, 'lib/outbound-filter.js'))});
-    console.log(m.scrubIdentity('Qwen 和 豆包 都在'));
-  `
-  const out = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, QQBOT_IDENTITY_EXTRA: 'Qwen,豆包' },
-    encoding: 'utf8',
-  })
-  assert.equal(out.trim(), '内部设定 和 内部设定 都在')
+test('出站不做身份替换：模型名原样通过（交给系统提示词约束）', () => {
+  const parts = processOutbound('我用 DeepSeek 和 GPT-4 写的', {})
+  assert.deepEqual(parts, ['我用 DeepSeek 和 GPT-4 写的'])
 })

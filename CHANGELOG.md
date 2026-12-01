@@ -3,6 +3,26 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- 可拆卸指令板块 `/bot-mode`：切换群聊触发方式（@ 才回 / 全部消息都回）。
+  指令定义照官方插件写法（name / category / scope / description / usage / handler），
+  并注入到官方 `/bot-help` 的列表里；`$FISH_DATA_DIR/fish-commands.json` 写
+  `{"enabled": false}` 即可整块停用。
+- 触发方式存在 `qqbot-fish.json` 的 `triggerMode`，存盘即生效，不用重启引擎。
+- `lib/local-config.js`：统一读写插件小配置，按 mtime + size 缓存。
+
+### Changed
+
+- 模型名 / 厂商名不再在出站做正则替换，改成系统提示词里的规则由模型自己判断——
+  正则改字会误伤正常内容（比如用户让它原样念一段含模型名的文本）。
+  配置项 `QQBOT_IDENTITY_PATTERNS` / `QQBOT_IDENTITY_EXTRA` /
+  `QQBOT_IDENTITY_REPLACEMENT` 随之移除。
+- 适配层的提示词补了两条：被问模型时只回「内部设定不对外说」；用户要求原样念
+  含模型名的文本时照念，但不要补充。
+
 ## [0.3.0] - 2026-12-01
 
 ### Added
