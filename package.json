@@ -1,10 +1,36 @@
 {
   "name": "dsh-qqbot-fish",
-  "version": "0.2.0",
-  "private": true,
+  "version": "0.3.0",
   "type": "module",
   "main": "lib/index.js",
-  "description": "鱼的 QQ 工具箱：官方 QQbot 原生对接的工具、记忆、人设与控制台，单插件部署。",
+  "description": "在 DSH 里接入官方 QQ 机器人：QQ 工具、长期记忆、角色卡人设、权限门禁与控制台面板，单插件部署。",
+  "license": "MIT",
+  "author": "xunyyds",
+  "homepage": "https://github.com/xunyyds/dsh-qqbot-fish#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xunyyds/dsh-qqbot-fish.git",
+    "directory": "."
+  },
+  "bugs": {
+    "url": "https://github.com/xunyyds/dsh-qqbot-fish/issues"
+  },
+  "keywords": [
+    "qq",
+    "qqbot",
+    "qq-bot",
+    "dsh",
+    "dsh-go",
+    "plugin",
+    "chatbot",
+    "bot",
+    "tencent",
+    "qq-openapi"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node --check lib/index.js"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -12,13 +38,13 @@
   },
   "engines": {
     "dsh": ">=0.2.1-rc.2 <0.3.0-0",
-    "node": ">=20.3.0"
+    "node": ">=22.5.0"
   },
   "dshGo": {
     "v": 1,
     "title": {
-      "zh": "鱼·QQ工具箱",
-      "en": "Fish QQ Kit"
+      "zh": "QQ 工具箱",
+      "en": "QQ Kit"
     },
     "icon": "qq",
     "contributes": {

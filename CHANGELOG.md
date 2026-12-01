@@ -1,0 +1,95 @@
+# 更新日志
+
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- 面板「人设」页的保存动作 `savePersona`：直接写回 character-card v2，
+  只改表单里的字段，其它键原样保留，写前留 `.bak`。
+- 门禁可以显式配置老大：`QQBOT_MASTER_OPENID` 或
+  `$FISH_DATA_DIR/qqbot-fish.json` 的 `masterOpenid`，优先级高于 `soul.db`；
+  没配置时面板概览会列出群里最近说话人的 OpenID 供复制。
+- 被动回复的 `msg_seq` 自增（`lib/msg-seq.js`）：同一个 `msg_id` 的多条回复
+  序号递增，重试沿用同一个序号，靠平台的去重避免重复发送。
+- 发送重试：429 / 5xx / 超频（22009）/ 富媒体拉取失败（304082、304083）
+  按指数退避重试，平台给了 `Retry-After` 就听它的；401 会换一次 token 再试。
+- 切分升级：超过上限时优先切在空行、换行、句末标点、逗号处；纯文本按
+  UTF-8 字节切（默认 2000 字节），不会切碎汉字。
+- `test/` 下 43 个用例：配置默认值与环境变量覆盖、target 解析、
+  角色卡读写与备份、面板保存人设、出站过滤、msg_seq。
+
+### Changed
+
+- 配置集中：路径、域名、阈值、名单全部收敛到 `lib/config.js`，
+  每项都有默认值并可用环境变量覆盖（README 有完整表）。
+- 人设读取修正：`anchor` 在 `data.extensions.fish_soul.anchor`；
+  只认 character-card v2，面板表单字段与卡片字段对齐。
+- 群列表改从 `model-prefs.json` 的 `sessionIds` / `overrides` 里取群 OpenID，
+  再用官方群信息接口补群名；原来读的是不存在的字段，列表永远是空的。
+- 会话目录默认值按 DSH 的命名规则推导（`--` + 路径去掉开头 `/` 并把 `/` 换成
+  `-` + `--`）；原来多一个横线，导致门禁和聊天记录整块读不到。
+- markdown 单条字数上限默认 4500 → 4000，新增纯文本 2000 字节上限。
+- token 缓存按官方 `expires_in` 计算并按 appId + appSecret 区分。
+- 媒体工具（`qq_send_image` / `qq_upload_file`）增加 `msgId` 参数；
+  `sendMedia` 按官方要求补 `content` 占位值。
+- 权限白名单收紧：非老大不再能调 `read` / `glob` / `grep` / `session_*` /
+  `phone_*` / `knowledge`，`qq_chat_log` 与 `qq_group_history` 对非老大
+  限制在当前会话/当前群；`remember` / `recall` / `forget` 对非老大开放
+  （按说话人隔离，只能读写自己的）。
+- 会话日志按 (文件, mtime) 缓存尾部 400 行，同一轮里不用反复解压。
+- `engines.node` 提到 `>=22.5.0`（`node:sqlite` 从 22.5 才有）。
+- `package.json` 去掉 `private`，补 repository / homepage / bugs / license /
+  author / keywords 与 `npm test`、`npm run check`。
+
+### Fixed
+
+- 分条正则带 `/g`：先 `test()` 再 `split()` 会推进 `lastIndex`，
+  连续处理时可能误判成「没有分条标记」。检测改用不带 `/g` 的副本。
+- `qq_recall` 没传 `target` 时把会话 id 当 OpenID 传给接口；
+  改为从会话 id 解析出群/私聊 OpenID，解析不出就报中文错误。
+- 上传前检查文件大小，超过单次上限直接报错，不再白传一遍。
+- 工具注册完成的日志把数量写死且写错（写 9 个，实际 8 个），改为按实际名单统计。
+- 身份正则会把名字后面的空格一起吃掉（「DeepSeek 和」→「内部设定和」）。
+
+### Removed
+
+- `lib/qqbot-groups.mjs`：复制了一整套凭据读取 + token 逻辑，
+  改为复用 `official-api.js` 的 `getGroupInfo()`。
+- 未使用的导出与死代码：`readStatus`、`buildLoginData`、`clearLiveCache`、
+  `soulReadError`、`writePersonaStore`、`makeTool`、`clearCredentialCache` 等。
+
+## [0.2.0] - 2026-11-27
+
+### Added
+
+- 会话日志读取：`qq_chat_log` / `qq_group_list` / `qq_group_history`，
+  数据来自本机登记过的 QQ 会话。
+- 出站钩子：按 `[[BR]]` 分条、抹掉模型名与厂商名、`[不回]` 整条不发。
+- 记忆与人设原生接管：直接读写 `soul.db` 与 character-card v2 角色卡，
+  不再依赖 fish-soul。
+- 附 NOTICE.md 与 LICENSE。
+
+### Changed
+
+- 只面向官方 bot：移除旧中继时代的壳工具与相关提法。
+- 门禁交给宿主的审批流，适配层只保留身份保密提示词。
+
+### Removed
+
+- 对 fish-soul 的运行时依赖。
+
+## [0.1.0] - 2026-11-27
+
+### Added
+
+- 官方 QQ 开放平台 OpenAPI 原生对接：发文本、发图片、发文件、撤回、
+  群成员信息等工具。
+- QQ 控制台面板与输入框状态胶囊（dshGo 贡献点）。
+- 可拆卸适配层：用一个开关文件控制是否注入提示词。
+
+[0.3.0]: https://github.com/xunyyds/dsh-qqbot-fish/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/xunyyds/dsh-qqbot-fish/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/xunyyds/dsh-qqbot-fish/releases/tag/v0.1.0
