@@ -3,6 +3,26 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- 关系感知：记聊天对象的关系阶段、互动次数、上次见面，注入提示词（3 分钟内重复认人不重复计数）。
+- 人设扩展生效：`extensions.fish_soul` 里的作息按当前时段注入，看事情的方式、不同心情的说法一并进提示词。
+- 角色卡宏：`{{char}}` / `{{user}}` 替换。
+- 世界书：`character_book` 按最近几句聊天命中关键词，按 `insertion_order` 排序并受字数预算限制。
+- 记忆衰减：重要度 ≥3 不衰减，其余按 30 天半衰；召回次数会加权并回写 `recall_count`。
+- 记忆隐私：私聊里记的标 `private`，群里召回不带。
+- 每群设定：`qqbot-groups.json` 按群 OpenID 写额外提示词，只在该群注入。
+- 去 AI 味提示词（可关）：不写 markdown、不自我介绍、不用套话、句子短。
+- 指令 `/bot-export`（导出当前聊天记录）与 `/bot-memory`（看某个人的记忆）。
+- 备份工具 `qq_backup`：`VACUUM INTO` 快照 `soul.db`，连同角色卡存到备份目录，按 `QQBOT_BACKUP_KEEP` 保留。
+- 致谢名单：`NOTICE.md` 列出参考的项目。
+
+### Fixed
+
+- 中文单字检索（「猫」「鱼」）原来会被分词过滤掉，现在没有长词时退回落单字。
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

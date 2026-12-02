@@ -38,6 +38,7 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 | `qq_group_list` | 列出本机有会话记录的群 |
 | `qq_group_history` | 翻某个群的最近聊天记录 |
 | `remember` / `recall` / `forget` | 长期记忆：按 QQ 说话人分开存，只能查改自己的 |
+| `qq_backup` | 把记忆库与角色卡快照到 `$FISH_DATA_DIR/backups`，只留最近 N 份 |
 
 官方 bot 只认 OpenID，不认 QQ 号。要传 QQ 号就写
 `$FISH_DATA_DIR/qq-to-openid.json` 的映射。
@@ -61,12 +62,24 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 | `/bot-mode` | 查看当前触发方式 |
 | `/bot-mode mention` | 群里只有 @ 机器人才回 |
 | `/bot-mode all` | 群里所有消息都回（需要机器人有全量消息权限） |
+| `/bot-export` | 导出当前聊天最近的记录为 markdown 文件发回（仅老大） |
+| `/bot-memory` | 看当前说话人最近的相关记忆（查别人需要老大） |
 
 当前是「@ 才回」时，指令本身也要 @ 才会被理会。只允许老大执行；还没配老大时任何人都能用，建议先配 `masterOpenid`。
 触发方式写在 `qqbot-fish.json` 的 `triggerMode`，存盘立即生效。
 
 整个板块可以拆掉：往 `$FISH_DATA_DIR/fish-commands.json` 写 `{"enabled": false}`，
 指令和 `/bot-help` 里的条目一起消失，其它功能不受影响。
+
+## 记忆与人设
+
+- 记忆按人隔离；重要度 ≥3 的不随时间变淡，其余按 30 天半衰，常被想起来的越排越前。
+- 私聊里记下的标 `private`，群里召回不带。
+- 关系：记住每个人的关系阶段、聊过几次、上次见面的时间，注入提示词——对生人和熟人不用同一套语气。
+- 人设卡：character-card v2 的 anchor、描述、性格、场景、示例、每轮提醒，加上扩展里的作息（按当前时段）、看事情的方式、不同心情的说法，都会生效；支持 `{{char}}` / `{{user}}` 宏。
+- 世界书：角色卡里的 `character_book` 按最近几句聊天命中关键词，预算 `QQBOT_WORLDBOOK_MAX_CHARS`（默认 1200 字）。
+- 每群设定：`qqbot-groups.json` 里按群 OpenID 写这个群的额外提示词（气氛、忌讳），只在这个群注入。
+- 去 AI 味：不写 markdown、不自我介绍、不用套话；`QQBOT_ANTI_AI_TONE=0` 可关。
 
 ## 门禁
 
@@ -145,7 +158,8 @@ node ~/.dsh/skills/dsh-go-plugin/kit/bin/check.mjs . --load   # 面板视图自�
 ## 更多说明
 
 完整环境变量表、错误码表、常见问题与目录结构见
-[使用与排障说明](docs/dsh-qqbot-fish-guide.docx)。更新日志见 [CHANGELOG.md](CHANGELOG.md)。
+[使用与排障说明](docs/dsh-qqbot-fish-guide.docx)。更新日志见 [CHANGELOG.md](CHANGELOG.md)，
+参考的项目见 [NOTICE.md](NOTICE.md)。
 
 ## 许可
 
