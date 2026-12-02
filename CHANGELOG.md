@@ -36,6 +36,15 @@
   设置页改完立刻生效，不用重启引擎；非法值（0 / 负数 / NaN）被挡掉，轮询间隔有 5 秒下限。
 - `test/settings.test.js`：8 个用例覆盖 schema 字段、两种值形态、非法值、下限、打码。
 
+### Fixed（补）
+
+- **每轮对话崩溃**：`memory.js` 的「你可能记得的事」段落引用了没定义的
+  `MEMORY_INJECT` / `MEMORY_INJECT_LIMIT`，每次组装提示词都抛 `ReferenceError`，
+  整轮直接断掉。补上常量定义，并给三个提示词段落都加了 `safeSection` 兜底：
+  段落算错只丢这一段、记一行日志，不再打断对话。
+- `test/smoke-sections.test.js`：把四个提示词段落在五种上下文下都跑一遍，
+  专门盯这类「单测覆盖不到、但每轮都会执行」的路径。
+
 ### Changed
 
 - 门禁从「名字前缀白名单」（`list_` / `get_` / `search_` 一律放行）改成**显式清单**，
