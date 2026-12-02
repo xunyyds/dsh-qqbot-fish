@@ -1,6 +1,6 @@
 {
   "name": "dsh-qqbot-fish",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "main": "lib/index.js",
   "description": "在 DSH 里接入官方 QQ 机器人：QQ 工具、长期记忆、角色卡人设、权限门禁与控制台面板，单插件部署。",
@@ -29,15 +29,35 @@
   ],
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "check": "node --check lib/index.js"
+    "test:watch": "node --test --watch \"test/*.test.js\"",
+    "check": "node --check lib/index.js",
+    "lint": "for f in lib/*.js lib/features/*.js lib/view/*.js; do node --check \"$f\" || exit 1; done",
+    "release:check": "npm run lint && npm test"
+  },
+  "files": [
+    "lib/",
+    "docs/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE.md",
+    "cordis.patch.yml"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "compat": {
+      "probe": true,
+      "minTested": "0.2.2-rc.1",
+      "note": "运行时探测宿主能力，缺失项自动降级并在诊断页列出"
     }
   },
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0",
+    "dsh": ">=0.2.1-rc.2",
     "node": ">=22.5.0"
   },
   "dshGo": {

@@ -103,7 +103,11 @@ test('帮助注入：插在官方版本行之前，用官方标记', () => {
 })
 
 test('三个指令的定义都与官方写法一致', () => {
-  assert.deepEqual(COMMANDS.map((c) => c.name), ['bot-mode', 'bot-export', 'bot-memory'])
+  // 0.6 起指令板块扩到 8 个：前三个是原有指令，后面是提醒与自查
+  assert.deepEqual(COMMANDS.map((c) => c.name), [
+    'bot-mode', 'bot-export', 'bot-memory',
+    'bot-remind', 'bot-reminders', 'bot-cancel', 'bot-forget', 'bot-whoami',
+  ])
   for (const cmd of COMMANDS) {
     assert.equal(typeof cmd.name, 'string')
     assert.equal(cmd.category, 'qqbot')

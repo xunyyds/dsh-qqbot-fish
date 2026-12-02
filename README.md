@@ -12,7 +12,7 @@ SDK [qqbot-nodejs](https://github.com/tencent-connect/qqbot-nodejs) 负责，
 | --- | --- |
 | Node | ≥ 22.5（`node:sqlite`） |
 | 官方插件 | 已装 `@tencent-connect/dsh-qqbot`，`cordis.patch.yml` 的 `- id: im-qqbot` 段里有 `appId` / `appSecret` |
-| `zstdcat` | 读会话日志用；没有它 `qq_chat_log`、`qq_group_list`、`qq_group_history` 返回空 |
+| `zstdcat` | 可选。读会话日志优先用 Node 内置 zstd（≥22.15），没有才找它；两者都缺时 `qq_chat_log`、`qq_group_list`、`qq_group_history` 返回空 |
 | dsh-go | 面板与状态条只在本机引擎里有；其它宿主只有工具 |
 
 ## 安装
@@ -39,6 +39,11 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 | `qq_group_history` | 翻某个群的最近聊天记录 |
 | `remember` / `recall` / `forget` | 长期记忆：按 QQ 说话人分开存，只能查改自己的 |
 | `qq_backup` | 把记忆库与角色卡快照到 `$FISH_DATA_DIR/backups`，只留最近 N 份 |
+| `qq_remind` | 给当前说话人设一条到点提醒（`when` 支持「30分钟后」「明天9点」「周五20:00」） |
+| `qq_reminders` | 列出当前说话人还没到点的提醒 |
+| `qq_cancel_reminder` | 取消当前说话人的一条提醒 |
+
+发图片 / 文件走 `qq_send_image` / `qq_upload_file`：单次直传上限 5MB，超过会直接说明超限（分片上传还没做）。
 
 官方 bot 只认 OpenID，不认 QQ 号。要传 QQ 号就写
 `$FISH_DATA_DIR/qq-to-openid.json` 的映射。
@@ -64,8 +69,13 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 | `/bot-mode all` | 群里所有消息都回（需要机器人有全量消息权限） |
 | `/bot-export` | 导出当前聊天最近的记录为 markdown 文件发回（仅老大） |
 | `/bot-memory` | 看当前说话人最近的相关记忆（查别人需要老大） |
+| `/bot-remind <时间> <内容>` | 设提醒，到点主动发消息（`30分钟后` / `明天9点` / `周五20:00`） |
+| `/bot-reminders` | 列出自己还没到点的提醒 |
+| `/bot-cancel <编号>` | 取消自己的提醒 |
+| `/bot-forget <编号>` | 忘掉自己的一条记忆 |
+| `/bot-whoami` | 看自己的 OpenID，方便配 `masterOpenid`（谁都能用，只回自己的） |
 
-当前是「@ 才回」时，指令本身也要 @ 才会被理会。只允许老大执行；还没配老大时任何人都能用，建议先配 `masterOpenid`。
+当前是「@ 才回」时，指令本身也要 @ 才会被理会。除 `/bot-whoami` 外只允许老大执行；还没配老大时任何人都能用，建议先配 `masterOpenid`。
 触发方式写在 `qqbot-fish.json` 的 `triggerMode`，存盘立即生效。
 
 整个板块可以拆掉：往 `$FISH_DATA_DIR/fish-commands.json` 写 `{"enabled": false}`，
@@ -81,7 +91,32 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 - 每群设定：`qqbot-groups.json` 里按群 OpenID 写这个群的额外提示词（气氛、忌讳），只在这个群注入。
 - 去 AI 味：不写 markdown、不自我介绍、不用套话；`QQBOT_ANTI_AI_TONE=0` 可关。
 
-## 门禁
+## 提醒
+
+`remember` 带 `dueInMinutes`、`/bot-remind`、`qq_remind` 三条路都能排提醒，落在
+`$FISH_DATA_DIR/soul.db` 的 `pending` 表；引擎起来后由调度器每 30 秒轮询一次，
+到点用主动发送推给对方。
+
+- 时间写法：「30分钟后」「2小时」「明天」「明天9点」「周五20:00」「+2h」「2026-12-05T09:00」；
+- 最远 30 天，最近 1 秒；解析不出来会直接说「没看懂这个时间」，不会猜；
+- 发送失败重试 `QQBOT_REMINDER_MAX_ATTEMPTS` 次（默认 3），间隔 `QQBOT_REMINDER_RETRY_MS`（默认 1 分钟）；
+- 引擎关掉期间错过的提醒，`QQBOT_REMINDER_GRACE_MS`（默认 2 小时）内会补发，再久就作废；
+- 主动发送可以用 `QQBOT_ACTIVE_SEND=0` 整体关掉。
+
+## 兼容与降级
+
+`engines.dsh` 只写下限，不再卡上限——装到新宿主上时按运行期探测决定用不用某项能力，
+缺什么就在面板「诊断」页写清楚少了会怎样（`lib/compat.js`）：
+
+| 能力 | 缺了会怎样 |
+| --- | --- |
+| `tools.guard` | 退化成系统提示词规则，门禁强度下降 |
+| 官方 QQ 插件 | 发消息、指令、入站处理全部不可用 |
+| `sendMarkdown` | 长回复不会自动分条 |
+| `handleInboundMessage` | `/bot-*` 指令与收图收语音不可用 |
+| `dshGo` 桥 | 没有面板和状态条，工具照常 |
+
+
 
 QQ 会话里只听「老大」一个人的。老大的 OpenID 按顺序取第一个命中的：
 
@@ -135,8 +170,8 @@ QQ 会话里只听「老大」一个人的。老大的 OpenID 按顺序取第一
 
 会直接导致「发不出去」的几条，细节见[官方文档](https://bot.q.qq.com/wiki/develop/api-v2/server-inter/message/overview.html)：
 
-- 群聊默认要 @ 机器人才会收到事件；主动推送自 2025-04-21 起停用，
-  发消息必须带 `msg_id` 走被动回复；
+- 群聊默认要 @ 机器人才会收到事件；官方 bot 支持主动发消息（不需要 `msg_id`），
+  但主动发送受平台配额与风控约束，被限时会返回 `22009` 或 `429`；
 - 被动回复有时效与次数上限：单聊约 60 分钟、4~5 次；群聊 5~60 分钟（官方不同
   页面写法不一致）、每条消息最多 5 次，机器人为群主/管理员时 50 次；
 - 正文超长报 `40054007`，纯文本 `content` 约 2000 字节；
@@ -145,13 +180,27 @@ QQ 会话里只听「老大」一个人的。老大的 OpenID 按顺序取第一
 
 ## 开发
 
-ESM、无构建步骤、无运行时依赖，目录见 `lib/`（`config.js` 配置、`official-api.js`
-官方 REST 客户端、`tools.js` 工具、`soul.js` 记忆与角色卡、`guard.js` 门禁、
-`outbound-filter.js` 与 `qqbot-hook.js` 出站、`data.js` 与 `view/` 面板）。
+ESM、无构建步骤、无运行时依赖，目录见 `lib/`：
+
+| 文件 | 职责 |
+| --- | --- |
+| `config.js` | 全部路径、阈值、开关，每项都可用同名环境变量覆盖 |
+| `official-api.js` | 官方 REST 客户端（token 缓存、重试、错误码） |
+| `tools.js` / `reminder-tools.js` | QQ 工具与提醒工具 |
+| `active-send.js` | 主动发送通道（不带 `msg_id`） |
+| `reminders.js` / `reminders-runner.js` | 提醒存储与到期调度 |
+| `soul.js` / `memory.js` / `memory-admin.js` | 记忆、人设、导出与清空 |
+| `vec.js` | 可选向量召回（默认关） |
+| `guard.js` | 门禁：显式白名单，非老大 fail-closed |
+| `outbound-filter.js` / `qqbot-hook.js` | 出站切分与过滤 |
+| `session-log.js` | 会话日志读取（内置 zstd，`zstdcat` 兜底） |
+| `compat.js` / `error-codes.js` | 宿主能力探测与错误码翻译 |
+| `inbound-media.js` | 收图收语音落地 |
+| `data.js` / `view/` | 面板数据与视图 |
 
 ```sh
 npm test          # node --test "test/*.test.js"
-npm run check     # node --check lib/index.js
+npm run lint      # 逐个 node --check
 node ~/.dsh/skills/dsh-go-plugin/kit/bin/check.mjs . --load   # 面板视图自查
 ```
 

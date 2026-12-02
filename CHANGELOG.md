@@ -3,6 +3,48 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.6.0] - 2026-12-02
+
+### Added
+
+- **主动发送**：`lib/active-send.js`。官方 bot 支持不带 `msg_id` 主动发消息，
+  之前文档里「主动推送已停用」的说法是错的，已改。发送失败按错误码翻译成人话，
+  限频 / 5xx 自动再试一次。
+- **真提醒**：`remember` 的 `dueInMinutes` 以前只在返回值里拼一句「N 分钟后」，
+  既不落库也没有调度。现在落到 `soul.db` 的 `pending` 表，由 `lib/reminders-runner.js`
+  每 30 秒轮询、到点主动发出；失败重试 3 次、错过的 2 小时内补发。
+- 新指令 `/bot-remind`、`/bot-reminders`、`/bot-cancel`、`/bot-forget`、`/bot-whoami`。
+- 新工具 `qq_remind`、`qq_reminders`、`qq_cancel_reminder`，非老大也能用（只能操作自己的）。
+- **去 zstdcat 硬依赖**：`lib/session-log.js` 优先用 Node 内置 `zstdDecompressSync`，
+  解不出来才退外部 `zstdcat`；大文件只解压尾部。以前没有 `zstdcat` 的主机上
+  连老大都认不出来（门禁读不到说话人）。
+- `lib/compat.js`：宿主能力探测。`engines.dsh` 不再卡上限，缺能力就降级并在诊断里说明。
+- `lib/error-codes.js`：官方错误码 → 中文说明 + 怎么办 + 是否可重试，并保留最近错误环形缓冲。
+- `lib/memory-admin.js`：按人导出（md / json）与软删记忆。
+- `lib/vec.js`：可选向量召回，默认关闭；没配 embedding 服务时零请求。
+- `lib/inbound-media.js`：群里的图片 / 语音落地到 `$FISH_DATA_DIR/media`，附文字转写。
+- CI（`.github/workflows/ci.yml`）：node 22.5 / 22 / 24 跑测试，另有全模块语法检查 job。
+- `package.json` 补 `files` 白名单、`publishConfig`、`lint` / `release:check` 脚本。
+
+### Changed
+
+- 门禁从「名字前缀白名单」（`list_` / `get_` / `search_` 一律放行）改成**显式清单**，
+  避免未来加个 `list_secrets` 就被默认放行；新增 `guardState()` 供诊断，认人结果按
+  (会话, 日志 mtime) 缓存，不再每次工具调用都解压日志。
+- 记忆分词从「按标点切」改成中文 bigram（`我爱喝冰美式` → `我爱 爱喝 喝冰 冰美 美式`），
+  改写过的句子也能召回；顺带加召回最低分门槛与 `RECALL_CANDIDATE_FACTOR`。
+- 说完话以后会主动注入「你可能记得的事」（3 条），不再只靠模型自己想起来调 `recall`。
+- 角色卡宏扩展到 `{{char}}` / `{{Char}}` / `{{charName}}` / `{{name}}` / `{{persona}}` /
+  `{{user}}` / `{{username}}` / `{{time}}` / `{{date}}` / `{{weekday}}`；新增
+  `personaFor(context, speakerName)`，`{{user}}` 不再永远是「你」。
+- 角色卡补读 `alternate_greetings`（没有 `first_mes` 时取第一条）、`creator_notes`、
+  `extensions.depth_prompt`（追加在提示词末尾）。
+
+### Fixed
+
+- `{{user}}` 宏失效：调用方从来没传过说话人名字。
+- 没有 `zstdcat` 时聊天记录工具全部返回空、门禁把老大判成非老大。
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
