@@ -135,6 +135,18 @@ test('人设扩展生效：作息接当前时段，看法和心情都进提示�
   assert.match(text, /- 开心：连发两条/)
 })
 
+test('记忆打分：重要度 >=3 不衰减，其余按 30 天半衰', () => {
+  const now = Date.now()
+  const day = 86400000
+  const old = (importance, days) => ({ importance, created_at: now - days * day })
+  // 重要度 3 挡在衰减外，放 200 天还是 3 分
+  assert.equal(soul.scoreMemory(old(3, 200), now), 3)
+  // 重要度 1 放 120 天（4 个半衰）只剩 1/16
+  assert.ok(Math.abs(soul.scoreMemory(old(1, 120), now) - 0.0625) < 0.001)
+  // 昨天的低重要度还比 120 天前的高
+  assert.ok(soul.scoreMemory(old(2, 1), now) > soul.scoreMemory(old(1, 120), now))
+})
+
 test('时段标签按时钟分档', () => {
   const at = (h) => soul.timeLabel(new Date(2026, 11, 1, h, 0))
   assert.equal(at(3), '凌晨')
