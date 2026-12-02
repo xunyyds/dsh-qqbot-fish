@@ -52,7 +52,16 @@ test('读 v2 卡：字段在 data 下，anchor 在 extensions.fish_soul', () => 
   assert.equal(p.anchor, '旧锚点')
   assert.equal(p.personality, '脾气')
   assert.equal(p.spec, 'chara_card_v2')
+  // 世界书原样带出（注入时的筛选交给上层）
+  assert.deepEqual(p.characterBook, { entries: [{ keys: ['鱼'] }] })
   assert.equal(soul.personaReady(), true)
+})
+
+test('卡片没有 character_book 时 characterBook 是 null', () => {
+  const c = card()
+  delete c.data.character_book
+  write(c)
+  assert.equal(soul.readPersona().characterBook, null)
 })
 
 test('不是 v2 卡就当没人设，不猜旧格式', () => {
@@ -133,6 +142,23 @@ test('人设扩展生效：作息接当前时段，看法和心情都进提示�
   assert.match(text, /作息：早上起得晚，晚上话多/)
   assert.match(text, /- 答应的事要干完/)
   assert.match(text, /- 开心：连发两条/)
+})
+
+test('宏替换：{{char}} 换卡片名，{{user}} 换说话人名字（没传就「你」）', () => {
+  const c = card()
+  c.data.name = '鱼小圆'
+  c.data.description = '我是{{char}}，你在对{{user}}说话'
+  write(c)
+
+  const text = soul.personaStatic(new Date(), '老鱼')
+  assert.match(text, /我是鱼小圆，你在对老鱼说话/)
+  // 宏不能原样漏进提示词，模型会照着念
+  assert.ok(!text.includes('{{char}}'), '提示词里不该留下 {{char}}')
+  assert.ok(!text.includes('{{user}}'), '提示词里不该留下 {{user}}')
+
+  // 老调用方只传时间（或什么都不传）也照旧：{{user}} 退回「你」
+  assert.match(soul.personaStatic(new Date()), /我是鱼小圆，你在对你说话/)
+  assert.match(soul.personaStatic(), /我是鱼小圆，你在对你说话/)
 })
 
 test('记忆打分：重要度 >=3 不衰减，其余按 30 天半衰', () => {
