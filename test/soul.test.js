@@ -27,7 +27,12 @@ function card() {
       mes_example: '<START>',
       post_history_instructions: '每轮提醒',
       extensions: {
-        fish_soul: { anchor: '旧锚点', routine: '作息', moods: { 开心: '发两条' } },
+        fish_soul: {
+          anchor: '旧锚点',
+          routine: '早上起得晚，晚上话多',
+          perspective: ['答应的事要干完', '不确定就说不确定'],
+          moods: { 开心: '连发两条', 犯困: '回得很短' },
+        },
         other_ext: { keep: 1 },
       },
       character_book: { entries: [{ keys: ['鱼'] }] },
@@ -78,8 +83,8 @@ test('写回保持 character-card v2 结构，保留未知键', () => {
   assert.equal(raw.anchor, undefined)
   assert.equal(raw.data.extensions.fish_soul.anchor, '新锚点')
   // 没传的字段与未知键原样保留
-  assert.equal(raw.data.extensions.fish_soul.routine, '作息')
-  assert.deepEqual(raw.data.extensions.fish_soul.moods, { 开心: '发两条' })
+  assert.equal(raw.data.extensions.fish_soul.routine, '早上起得晚，晚上话多')
+  assert.deepEqual(raw.data.extensions.fish_soul.moods, { 开心: '连发两条', 犯困: '回得很短' })
   assert.deepEqual(raw.data.extensions.other_ext, { keep: 1 })
   assert.deepEqual(raw.data.character_book, { entries: [{ keys: ['鱼'] }] })
   assert.deepEqual(raw.data.tags, ['qq'])
@@ -118,4 +123,25 @@ test('personaStatic 把 anchor 与名字都带上', () => {
   assert.match(text, /她是胖鱼/)
   assert.match(text, /你是鱼小圆/)
   assert.match(text, /性格：脾气/)
+})
+
+test('人设扩展生效：作息接当前时段，看法和心情都进提示词', () => {
+  write(card())
+  const morning = new Date(2026, 11, 1, 7, 30)
+  const text = soul.personaStatic(morning)
+  assert.match(text, /现在是早上/)
+  assert.match(text, /作息：早上起得晚，晚上话多/)
+  assert.match(text, /- 答应的事要干完/)
+  assert.match(text, /- 开心：连发两条/)
+})
+
+test('时段标签按时钟分档', () => {
+  const at = (h) => soul.timeLabel(new Date(2026, 11, 1, h, 0))
+  assert.equal(at(3), '凌晨')
+  assert.equal(at(8), '早上')
+  assert.equal(at(10), '上午')
+  assert.equal(at(12), '中午')
+  assert.equal(at(15), '下午')
+  assert.equal(at(20), '晚上')
+  assert.equal(at(23), '深夜')
 })
