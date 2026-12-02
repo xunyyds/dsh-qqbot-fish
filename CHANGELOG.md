@@ -26,6 +26,16 @@
 - CI（`.github/workflows/ci.yml`）：node 22.5 / 22 / 24 跑测试，另有全模块语法检查 job。
 - `package.json` 补 `files` 白名单、`publishConfig`、`lint` / `release:check` 脚本。
 
+### Added（补）
+
+- **电脑端原生设置页**：插件导出 `Config`（Schemastery，字段 `.volatile()`），
+  DSH 的 Settings 按 schema 自动生成表单，改完写进当前 profile 并在 `apply()` 落地到运行时。
+  覆盖老大 OpenID、主动发送、去 AI 味、字数上限、直传上限、提醒轮询、世界书预算、
+  收图收语音、向量召回开关与服务地址。
+- `config.js` 里这组配置从 `const` 改成 `let` 活绑定 + `applySettings()` / `currentSettings()`，
+  设置页改完立刻生效，不用重启引擎；非法值（0 / 负数 / NaN）被挡掉，轮询间隔有 5 秒下限。
+- `test/settings.test.js`：8 个用例覆盖 schema 字段、两种值形态、非法值、下限、打码。
+
 ### Changed
 
 - 门禁从「名字前缀白名单」（`list_` / `get_` / `search_` 一律放行）改成**显式清单**，
