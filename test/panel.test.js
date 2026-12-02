@@ -18,6 +18,9 @@ process.env.DSH_QQBOT_PREFS_FILE = join(DIR, 'model-prefs.json')
 process.env.DSH_SESSIONS_DIR = join(DIR, 'sessions')
 process.env.DSH_CREDENTIAL_PATHS = join(DIR, 'cordis.patch.yml')
 process.env.QQBOT_MASTER_OPENID = 'A'.repeat(32)
+// 避免宿主环境里恰好有 QQ 凭据时测试去打真接口
+delete process.env.QQBOT_APPID
+delete process.env.QQBOT_SECRET
 
 const { buildPanelView } = await import('../lib/view/panel.js')
 const { buildRemindersTab } = await import('../lib/view/reminders.js')
@@ -40,6 +43,7 @@ const tabsOf = (view) => view.children[0].items
 const findTab = (view, label) => tabsOf(view).find((t) => t.label === label)
 
 test('buildPanelView 返回完整面板，记忆页签后紧跟提醒页签', () => {
+  assert.equal(typeof buildPanelView(), 'object')
   const view = buildPanelView({ locale: 'zh' })
   assert.equal(typeof view, 'object')
   assert.equal(view.type, 'stack')
@@ -64,7 +68,7 @@ test('记忆页签有导出/清空按钮，清空带 confirm 二次确认', () =
     if (n.type === 'actions') actions.push(...n.items)
     if (n.type === 'confirm') confirms.push(n)
   })
-  const names = actions.map((a) => a.action)
+  const names = actions.map((a) => (a.action && typeof a.action === 'object' ? a.action.id : a.action))
   assert.ok(names.includes('exportMemory'))
   assert.ok(names.includes('purgeMemory'))
   assert.ok(confirms.some((c) => c.id === 'purgeMemory'))
