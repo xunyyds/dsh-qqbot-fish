@@ -108,6 +108,8 @@ test('buildReport 落盘：关键小节齐全、不含明文 secret 与 openid�
     ],
   }
 
+  // 先放一个权限更宽的旧文件：报障包必须把它收紧回 0600
+  writeFileSync(REPORT, '旧内容', { mode: 0o644 })
   const res = await rep.buildReport({ data })
   assert.equal(res.file, REPORT)
   assert.ok(res.bytes > 0)
