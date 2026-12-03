@@ -31,16 +31,16 @@
     "test": "node --test \"test/*.test.js\"",
     "test:watch": "node --test --watch \"test/*.test.js\"",
     "check": "node --check lib/index.js",
-    "lint": "for f in lib/*.js lib/features/*.js lib/view/*.js; do node --check \"$f\" || exit 1; done",
+    "lint": "node scripts/check.mjs",
     "release:check": "npm run lint && npm test"
   },
   "files": [
     "lib/",
+    "scripts/",
     "docs/",
     "README.md",
-    "CHANGELOG.md",
     "LICENSE",
-    "NOTICE.md",
+    "THIRD_PARTY_NOTICES.md",
     "cordis.patch.yml"
   ],
   "publishConfig": {

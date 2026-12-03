@@ -134,8 +134,8 @@ test('buildReport 落盘：关键小节齐全、不含明文 secret 与 openid�
   // 路径归家
   assert.ok(text.includes('~/.dsh/fish-soul'))
   assert.ok(!text.includes('/root'))
-  // 文件权限
-  assert.equal(statSync(res.file).mode & 0o777, 0o600)
+  // 文件权限：Windows 只有只读位，不适用 POSIX mode
+  if (process.platform !== 'win32') assert.equal(statSync(res.file).mode & 0o777, 0o600)
   assert.equal(res.bytes, Buffer.byteLength(text, 'utf8'))
 })
 

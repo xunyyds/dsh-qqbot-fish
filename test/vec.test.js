@@ -7,11 +7,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const VEC_MODULE = join(ROOT, 'lib/vec.js')
+const VEC_MODULE = pathToFileURL(join(ROOT, 'lib/vec.js')).href
 const DIR = mkdtempSync(join(tmpdir(), 'fish-vec-'))
 const DB = join(DIR, 'soul.db')
 const LOG = join(DIR, 'qqbot.log')

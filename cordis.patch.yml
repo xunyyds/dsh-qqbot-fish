@@ -1,4 +1,3 @@
-# dsh-qqbot-fish bundle patch：把插件挂进 profile。
 - insert:
     - id: dsh-qqbot-fish
       name: dsh-qqbot-fish

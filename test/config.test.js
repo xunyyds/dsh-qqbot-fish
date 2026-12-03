@@ -2,16 +2,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const CONFIG_URL = pathToFileURL(join(ROOT, 'lib/config.js')).href
 
 /** 在干净（或指定）环境里读一次 config，返回需要的键。 */
 function readConfig(env) {
   const base = { PATH: process.env.PATH, HOME: process.env.HOME }
   const script = `
-    const c = await import(${JSON.stringify(join(ROOT, 'lib/config.js'))});
+    const c = await import(${JSON.stringify(CONFIG_URL)});
     console.log(JSON.stringify({
       DSH_HOME: c.DSH_HOME,
       PROFILE: c.PROFILE,
@@ -35,8 +36,8 @@ test('没设环境变量时用 DSH 默认路径', () => {
   const c = readConfig({})
   assert.equal(c.DSH_HOME, '/root/.dsh')
   assert.equal(c.PROFILE, 'web')
-  assert.equal(c.SOUL_DB, '/root/.dsh/fish-soul/soul.db')
-  assert.equal(c.PERSONA_FILE, '/root/.dsh/fish-soul/persona.json')
+  assert.equal(c.SOUL_DB, join('/root/.dsh', 'fish-soul/soul.db'))
+  assert.equal(c.PERSONA_FILE, join('/root/.dsh', 'fish-soul/persona.json'))
   assert.equal(c.MAX_MESSAGE_LEN, 4000)
   assert.equal(c.MAX_TOOL_TEXT_LEN, 500)
   assert.deepEqual(c.SPLIT_MARKERS, ['[[BR]]', '<<BR>>', '【分条】'])
@@ -44,24 +45,24 @@ test('没设环境变量时用 DSH 默认路径', () => {
 
 test('DSH_HOME 换掉后派生路径跟着换', () => {
   const c = readConfig({ DSH_HOME: '/tmp/dsh-home' })
-  assert.equal(c.SOUL_DB, '/tmp/dsh-home/fish-soul/soul.db')
-  assert.ok(c.SESSIONS_DIR.startsWith('/tmp/dsh-home/sessions/'), c.SESSIONS_DIR)
+  assert.equal(c.SOUL_DB, join('/tmp/dsh-home', 'fish-soul/soul.db'))
+  assert.ok(c.SESSIONS_DIR.startsWith(join('/tmp/dsh-home', 'sessions')), c.SESSIONS_DIR)
 })
 
 test('单个路径可以直接覆盖，不影响别的默认值', () => {
   const c = readConfig({ FISH_SOUL_DB: '/data/soul.db' })
   assert.equal(c.SOUL_DB, '/data/soul.db')
-  assert.equal(c.PERSONA_FILE, '/root/.dsh/fish-soul/persona.json')
+  assert.equal(c.PERSONA_FILE, join('/root/.dsh', 'fish-soul/persona.json'))
 })
 
 test('会话目录默认由 fish workspace 推出（-- + 路径去首斜杠 + 斜杠换横线 + --）', () => {
   const c = readConfig({})
-  assert.equal(c.SESSIONS_DIR, '/root/.dsh/sessions/--root-.dsh-fish-soul-workspace--')
+  assert.equal(c.SESSIONS_DIR, join('/root/.dsh', 'sessions', '--root-.dsh-fish-soul-workspace--'))
   const moved = readConfig({ FISH_WORKSPACE: '/srv/fish' })
-  assert.equal(moved.SESSIONS_DIR, '/root/.dsh/sessions/--srv-fish--')
+  assert.equal(moved.SESSIONS_DIR, join('/root/.dsh', 'sessions', '--srv-fish--'))
   // 默认值必须和真实宿主目录名一致，否则门禁/聊天记录会整块读不到
   const real = readConfig({ DSH_HOME: '/tmp/x', FISH_WORKSPACE: '/root/workspace' })
-  assert.equal(real.SESSIONS_DIR, '/tmp/x/sessions/--root-workspace--')
+  assert.equal(real.SESSIONS_DIR, join('/tmp/x', 'sessions', '--root-workspace--'))
 })
 
 test('数字与列表都能用环境变量覆盖', () => {
