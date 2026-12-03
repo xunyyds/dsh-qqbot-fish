@@ -1,6 +1,6 @@
 {
   "name": "dsh-qqbot-fish",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "main": "lib/index.js",
   "description": "在 DSH 里接入官方 QQ 机器人：QQ 工具、长期记忆、角色卡人设、权限门禁与控制台面板，单插件部署。",

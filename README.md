@@ -85,6 +85,37 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 整个板块可以拆掉：往 `$FISH_DATA_DIR/fish-commands.json` 写 `{"enabled": false}`，
 指令和 `/bot-help` 里的条目一起消失，其它功能不受影响。
 
+## 文案与权限
+
+面向 QQ 的回复统一由 `lib/copy.js` 出模板，业务代码不拼字符串；身份判定只有
+`lib/identity.js` 一处，**只有管理员 / 普通用户两态**。
+
+- 权限全部写在指令注册表的 `adminOnly` 上，handler 里没有任何 `if` 判权限；
+  普通用户调管理指令固定回「无权限。该指令仅管理员可用。」
+- 关系只有「亲密」一档：命中才输出 `关系：亲密`，不命中连这一行都不出现。
+- 回复里不出现任何标识、凭据、配置键名、环境变量名，也不写夸张说法。
+- 指令用官方可点击标记展示；宿主不支持时设 `QQBOT_CLICKABLE_COMMANDS=0`
+  降级成反引号。
+
+`/bot-whoami` 的输出只有两行以内：
+
+```
+身份：管理员
+关系：亲密
+```
+
+`/model` 只做友好展示，带参数时仍交给官方处理器真正切换：
+
+```
+当前模型：deepseek-v4.1-flash-1017
+可切换：
+/model hy4flash
+/model glm-5.3
+手动指定：/model provider/model
+```
+
+可切换清单读 `QQBOT_MODEL_CHOICES`（逗号分隔），默认给五个常用项。
+
 ## 记忆与人设
 
 - 记忆按人隔离；重要度 ≥3 的不随时间变淡，其余按 30 天半衰，常被想起来的越排越前。

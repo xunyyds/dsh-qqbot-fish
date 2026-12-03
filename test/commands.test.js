@@ -19,8 +19,9 @@ process.env.DSH_QQBOT_PREFS_FILE = PREFS
 process.env.DSH_SESSIONS_DIR = join(DIR, 'sessions')
 // 记忆库用不存在的临时路径：/bot-memory 走「还没建立」分支，不碰真实 soul.db
 process.env.FISH_SOUL_DB = join(DIR, 'soul.db')
-const { parseCommand, parseExtraCommand, triggerAction, triggerMode, commandsEnabled, appendHelp, COMMANDS } =
+const { parseCommand, parseExtraCommand, triggerAction, triggerMode, commandsEnabled, appendHelp, COMMANDS, executeCommand, identityFor, DENY } =
   await import('../lib/features/commands.js')
+const { identityOf } = await import('../lib/identity.js')
 const { writeLocalConfig, readLocalConfig } = await import('../lib/local-config.js')
 
 const CMD = Object.fromEntries(COMMANDS.map((c) => [c.name, c]))
@@ -102,21 +103,27 @@ test('帮助注入：插在官方版本行之前，用官方标记', () => {
   assert.match(out, /<qqbot-cmd-input text="\/bot-ping"/)
 })
 
-test('三个指令的定义都与官方写法一致', () => {
-  // 0.6 起指令板块扩到 8 个：前三个是原有指令，后面是提醒与自查
+test('注册表每条都有 adminOnly，权限只在这一处声明', () => {
   assert.deepEqual(COMMANDS.map((c) => c.name), [
     'bot-mode', 'bot-export', 'bot-memory',
-    'bot-remind', 'bot-reminders', 'bot-cancel', 'bot-forget', 'bot-whoami',
+    'bot-remind', 'bot-reminders', 'bot-cancel', 'bot-forget', 'bot-whoami', 'model',
   ])
   for (const cmd of COMMANDS) {
     assert.equal(typeof cmd.name, 'string')
     assert.equal(cmd.category, 'qqbot')
     assert.equal(cmd.scope, 'all')
+    assert.equal(typeof cmd.adminOnly, 'boolean', cmd.name + ' 缺 adminOnly')
     assert.equal(typeof cmd.description, 'string')
     assert.ok(cmd.description.length > 0)
     assert.equal(typeof cmd.usage, 'string')
     assert.ok(cmd.usage.startsWith('/' + cmd.name))
     assert.equal(typeof cmd.handler, 'function')
+  }
+  // 管理类显式标注，公共指令不标
+  const adminOnly = COMMANDS.filter((c) => c.adminOnly).map((c) => c.name)
+  assert.deepEqual(adminOnly, ['bot-mode', 'bot-export'])
+  for (const name of ['bot-whoami', 'model']) {
+    assert.equal(COMMANDS.find((c) => c.name === name).adminOnly, false, name + ' 应是公共指令')
   }
 })
 
@@ -134,27 +141,36 @@ test('入站补丁只认 /bot-mode，两个新指令由自己的匹配接住', (
   assert.equal(parseExtraCommand('随便说说 /bot-export'), null)
 })
 
-test('/bot-export 只有老大能用', async () => {
+test('普通用户调管理指令：固定文案，handler 根本不会被调用', async () => {
   const { ctx } = makeCtx(CMD['bot-export'], { senderId: OTHER })
-  assert.equal(await CMD['bot-export'].handler(ctx), '⚠️ 无权限执行此命令')
+  const out = await executeCommand('bot-export', ctx, identityFor(OTHER))
+  assert.equal(out, '无权限。该指令仅管理员可用。')
+  assert.equal(DENY, '无权限。该指令仅管理员可用。')
+})
+
+test('公共指令对普通用户放行', async () => {
+  for (const name of ['bot-whoami', 'model']) {
+    const { ctx } = makeCtx(CMD[name], { senderId: OTHER })
+    const out = await executeCommand(name, ctx, identityFor(OTHER))
+    assert.ok(out && !out.includes('无权限'), name + ' 不该拦普通用户')
+  }
 })
 
 test('/bot-export 认不到会话、或会话里没记录时都回一句中文提示', async () => {
-  const first = await CMD['bot-export'].handler(makeCtx(CMD['bot-export']).ctx)
-  assert.match(first, /还没落到本地会话/)
+  const admin = identityFor(MASTER)
+  const first = await executeCommand('bot-export', makeCtx(CMD['bot-export']).ctx, admin)
+  assert.match(first, /还没有本地记录/)
   // 官方 model-prefs.json 里登记了会话，但那个会话目录不存在 → 「没有记录」
   writeFileSync(PREFS, JSON.stringify({ sessionIds: { [`qqbot:102030:group:${GROUP}`]: 'session-not-there' } }))
-  const second = await CMD['bot-export'].handler(makeCtx(CMD['bot-export']).ctx)
-  assert.match(second, /还没有记录可导出/)
+  const second = await executeCommand('bot-export', makeCtx(CMD['bot-export']).ctx, admin)
+  assert.match(second, /没有可导出|没有记录/)
 })
 
-test('/bot-memory：查别人要老大，参数拼错就当查自己', async () => {
-  const denied = await CMD['bot-memory'].handler(makeCtx(CMD['bot-memory'], { senderId: OTHER, args: [MASTER] }).ctx)
-  assert.equal(denied, '⚠️ 无权限执行此命令')
-  // 没有 soul.db 时认不出人，自己的也按「还没建立」处理
-  const mine = await CMD['bot-memory'].handler(makeCtx(CMD['bot-memory'], { senderId: OTHER }).ctx)
-  assert.match(mine, /记忆还没建立/)
-  // 参数不是 32 位 openid 就当没写：查自己，不报权限
-  const junk = await CMD['bot-memory'].handler(makeCtx(CMD['bot-memory'], { senderId: OTHER, args: ['abc'] }).ctx)
-  assert.match(junk, /记忆还没建立/)
+test('/bot-memory 只查自己：认不出人时不给任何标识', async () => {
+  // 没有 soul.db 时认不出人
+  const mine = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: OTHER }).ctx, identityFor(OTHER))
+  assert.equal(mine, '没能确认当前说话人，稍后再试一次。')
+  // 多余的参数不当权限入口：一律按自己处理
+  const junk = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: OTHER, args: ['abc'] }).ctx, identityFor(OTHER))
+  assert.equal(junk, '没能确认当前说话人，稍后再试一次。')
 })

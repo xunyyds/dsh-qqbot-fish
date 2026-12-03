@@ -3,6 +3,31 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.6.1] - 2026-12-03
+
+### Changed
+
+- **文案层重构**：新增 `lib/copy.js`，所有面向 QQ 用户的回复都从这里出模板，
+  业务代码不再拼用户可见字符串（散落的 5 处内联文案也搬了进来）。
+- **身份判定收敛**：新增 `lib/identity.js`，只返回 `admin` / `user` 两态；
+  管理员指令的权限全部落在注册表 `adminOnly` 上，handler 里零权限判断，
+  普通用户调用固定返回「无权限。该指令仅管理员可用。」
+- **关系只留一档**：「亲密」命中才输出 `关系：亲密`，未命中不输出关系行。
+- `/bot-whoami` 不再输出任何标识与配置项名称，只回身份（和关系）。
+- 新增 `/model` 展示：当前模型 + 可切换清单 + 保留 `/model provider/model` 手动用法；
+  带参数时**放行给官方处理器**，不在这里改模型。
+- 移除 `/bot-memory` 的「查别人」参数（那会在 handler 里散落权限判断）。
+
+### Fixed
+
+- 用户可见文案里残留的标识与配置键名（`OpenID`、`QQBOT_MASTER_OPENID` 等）全部清除。
+- `qq_send_message` 的工具说明还写着「官方已停用主动推送」，与事实不符，已改。
+
+### Added
+
+- `test/copy-spec.test.js`（13 个用例）：身份两态、固定无权限文案、关系命中规则、
+  `/model` 模板、禁止词扫描、Markdown 简洁性、分支标题不外泄。
+
 ## [0.6.0] - 2026-12-02
 
 ### Added
