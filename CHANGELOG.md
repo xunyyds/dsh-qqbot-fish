@@ -45,6 +45,18 @@
 - `test/smoke-sections.test.js`：把四个提示词段落在五种上下文下都跑一遍，
   专门盯这类「单测覆盖不到、但每轮都会执行」的路径。
 
+### Changed（补）
+
+- **指令回复改成可点击**：与官方 `/bot-help` 同一套
+  `<qqbot-cmd-input text="…" show="…"/>` 标记，`/bot-mode`、`/bot-remind`、
+  `/bot-reminders`、`/bot-cancel`、`/bot-forget`、`/bot-memory` 提到指令的地方
+  都点得动，不再让人手打。
+- 出站切分加了「不切断标记」保护：切点落在未闭合的 `<…>` 里就往前退，
+  避免长回复把可点击指令切成半截、群里漏出原始标签。
+- 新增 `lib/commands-link.js`（`cmdLink` / `linkCommands`）与
+  `test/commands-link.test.js`（7 个用例：标记格式、属性清洗、只链接指令名、
+  切分不切断、help 列表可点）。
+
 ### Changed
 
 - 门禁从「名字前缀白名单」（`list_` / `get_` / `search_` 一律放行）改成**显式清单**，

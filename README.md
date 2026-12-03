@@ -78,6 +78,10 @@ dsh plugin --profile web add ./dsh-qqbot-fish
 当前是「@ 才回」时，指令本身也要 @ 才会被理会。除 `/bot-whoami` 外只允许老大执行；还没配老大时任何人都能用，建议先配 `masterOpenid`。
 触发方式写在 `qqbot-fish.json` 的 `triggerMode`，存盘立即生效。
 
+指令的回复里提到别的指令时用的是官方同款可点击标记
+（`<qqbot-cmd-input text="/…" show="/…"/>`），点一下就把指令填进输入框，不用手打；
+超长回复切分时会绕开这些标记，不会切成半截。
+
 整个板块可以拆掉：往 `$FISH_DATA_DIR/fish-commands.json` 写 `{"enabled": false}`，
 指令和 `/bot-help` 里的条目一起消失，其它功能不受影响。
 
