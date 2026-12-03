@@ -119,12 +119,13 @@ test('注册表每条都有 adminOnly，权限只在这一处声明', () => {
     assert.ok(cmd.usage.startsWith('/' + cmd.name))
     assert.equal(typeof cmd.handler, 'function')
   }
-  // 管理类显式标注，公共指令不标
+  // 只有 /bot-whoami 对普通用户开放
   const adminOnly = COMMANDS.filter((c) => c.adminOnly).map((c) => c.name)
-  assert.deepEqual(adminOnly, ['bot-mode', 'bot-export'])
-  for (const name of ['bot-whoami', 'model']) {
-    assert.equal(COMMANDS.find((c) => c.name === name).adminOnly, false, name + ' 应是公共指令')
-  }
+  assert.deepEqual(adminOnly, [
+    'bot-mode', 'bot-export', 'bot-memory',
+    'bot-remind', 'bot-reminders', 'bot-cancel', 'bot-forget', 'model',
+  ])
+  assert.equal(COMMANDS.find((c) => c.name === 'bot-whoami').adminOnly, false)
 })
 
 test('入站补丁只认 /bot-mode，两个新指令由自己的匹配接住', () => {
@@ -148,11 +149,13 @@ test('普通用户调管理指令：固定文案，handler 根本不会被调用
   assert.equal(DENY, '无权限。该指令仅管理员可用。')
 })
 
-test('公共指令对普通用户放行', async () => {
-  for (const name of ['bot-whoami', 'model']) {
-    const { ctx } = makeCtx(CMD[name], { senderId: OTHER })
-    const out = await executeCommand(name, ctx, identityFor(OTHER))
-    assert.ok(out && !out.includes('无权限'), name + ' 不该拦普通用户')
+test('普通用户只有 /bot-whoami 放行，其它指令固定拒绝', async () => {
+  const who = await executeCommand('bot-whoami', makeCtx(CMD['bot-whoami'], { senderId: OTHER }).ctx, identityFor(OTHER))
+  assert.ok(who && who.startsWith('身份：普通用户'), who)
+  for (const name of ['bot-mode', 'bot-export', 'bot-memory', 'bot-remind', 'bot-reminders',
+    'bot-cancel', 'bot-forget', 'model']) {
+    const out = await executeCommand(name, makeCtx(CMD[name], { senderId: OTHER }).ctx, identityFor(OTHER))
+    assert.equal(out, '无权限。该指令仅管理员可用。', name + ' 不该对普通用户开放')
   }
 })
 
@@ -168,9 +171,9 @@ test('/bot-export 认不到会话、或会话里没记录时都回一句中文�
 
 test('/bot-memory 只查自己：认不出人时不给任何标识', async () => {
   // 没有 soul.db 时认不出人
-  const mine = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: OTHER }).ctx, identityFor(OTHER))
+  const mine = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: MASTER }).ctx, identityFor(MASTER))
   assert.equal(mine, '没能确认当前说话人，稍后再试一次。')
   // 多余的参数不当权限入口：一律按自己处理
-  const junk = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: OTHER, args: ['abc'] }).ctx, identityFor(OTHER))
+  const junk = await executeCommand('bot-memory', makeCtx(CMD['bot-memory'], { senderId: MASTER, args: ['abc'] }).ctx, identityFor(MASTER))
   assert.equal(junk, '没能确认当前说话人，稍后再试一次。')
 })

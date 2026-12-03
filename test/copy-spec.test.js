@@ -99,13 +99,13 @@ test('/model 模板：当前模型 + 可切换 + 保留手动指定', () => {
 test('/model 指令：无参数时给展示，带参数时放行给官方', async () => {
   const base = {
     bot: { appId: '1' },
-    message: { kind: 'c2c', senderId: OTHER, userOpenid: OTHER },
-    replyTarget: { scope: 'c2c', targetId: OTHER },
+    message: { kind: 'c2c', senderId: MASTER, userOpenid: MASTER },
+    replyTarget: { scope: 'c2c', targetId: MASTER },
   }
-  const shown = await executeCommand('model', { ...base, command: { name: 'model', args: [], raw: '' } }, identityFor(OTHER))
+  const shown = await executeCommand('model', { ...base, command: { name: 'model', args: [], raw: '' } }, identityFor(MASTER))
   assert.ok(typeof shown === 'string' && shown.includes('当前模型：'))
   // 带参数 = 真要切换，交回官方
-  const passthrough = await executeCommand('model', { ...base, command: { name: 'model', args: ['a/b'], raw: 'a/b' } }, identityFor(OTHER))
+  const passthrough = await executeCommand('model', { ...base, command: { name: 'model', args: ['a/b'], raw: 'a/b' } }, identityFor(MASTER))
   assert.equal(passthrough, null)
 })
 
