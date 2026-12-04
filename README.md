@@ -10,6 +10,11 @@
 [qqbot-nodejs](https://github.com/tencent-connect/qqbot-nodejs) 负责；本插件只注册工具、
 系统提示词段与面板，并在运行时包装 SDK 的发送方法。
 
+## 会话标题
+
+鱼会话（QQ 群聊与私聊）的会话标题由插件按固定格式生成并持续校正：群聊以「QQ群」
+开头，私聊以「私聊」开头。
+
 文档：[指令说明](docs/commands.md) · [工具汇总](docs/tools.md)
 
 ## 安装
