@@ -42,7 +42,7 @@ function walk(node, visit) {
 const tabsOf = (view) => view.children[0].items
 const findTab = (view, label) => tabsOf(view).find((t) => t.label === label)
 
-test('buildPanelView 返回完整面板，记忆页签后紧跟提醒页签', () => {
+test('buildPanelView 返回完整面板，工作区紧跟记忆，诊断仍是最后页签', () => {
   assert.equal(typeof buildPanelView(), 'object')
   const view = buildPanelView({ locale: 'zh' })
   assert.equal(typeof view, 'object')
@@ -51,8 +51,10 @@ test('buildPanelView 返回完整面板，记忆页签后紧跟提醒页签', ()
 
   const labels = tabsOf(view).map((t) => t.label)
   assert.ok(labels.includes('记忆'))
+  assert.ok(labels.includes('工作区'))
   assert.ok(labels.includes('提醒'))
-  assert.equal(labels.indexOf('提醒'), labels.indexOf('记忆') + 1)
+  assert.equal(labels.indexOf('工作区'), labels.indexOf('记忆') + 1)
+  assert.equal(labels.indexOf('提醒'), labels.indexOf('工作区') + 1)
   // 诊断页仍然由 buildDiagTab 提供，保持最后一个页签
   assert.ok(labels.includes('诊断'))
 })

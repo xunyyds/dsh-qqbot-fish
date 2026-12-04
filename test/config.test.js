@@ -55,9 +55,9 @@ test('单个路径可以直接覆盖，不影响别的默认值', () => {
   assert.equal(c.PERSONA_FILE, join('/root/.dsh', 'fish-soul/persona.json'))
 })
 
-test('会话目录默认由 fish workspace 推出（-- + 路径去首斜杠 + 斜杠换横线 + --）', () => {
+test('会话目录默认由默认工作区推出（-- + 路径去首斜杠 + 斜杠换横线 + --）', () => {
   const c = readConfig({})
-  assert.equal(c.SESSIONS_DIR, join('/root/.dsh', 'sessions', '--root-.dsh-fish-soul-workspace--'))
+  assert.equal(c.SESSIONS_DIR, join('/root/.dsh', 'sessions', '--root-.dsh-dsh-qqbot-fish-workspace--'))
   const moved = readConfig({ FISH_WORKSPACE: '/srv/fish' })
   assert.equal(moved.SESSIONS_DIR, join('/root/.dsh', 'sessions', '--srv-fish--'))
   // 默认值必须和真实宿主目录名一致，否则门禁/聊天记录会整块读不到
