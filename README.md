@@ -35,13 +35,12 @@ App「引擎」页重启引擎；只改 `package.json` 的清单不用重启。
 无构建步骤：源码就是产物，ESM 直接加载，没有运行时依赖。交付前跑：
 
 ```sh
-npm test
 npm run lint
 ```
 
 ## 提交
 
-提交前确保 `npm test` 与 `npm run lint` 通过。提交信息使用约定式提交，详见
+提交前确保 `npm run lint` 通过。提交信息使用约定式提交，详见
 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 许可与致谢

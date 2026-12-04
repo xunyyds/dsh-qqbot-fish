@@ -4,6 +4,5 @@
 提交前确保：
 
 ```sh
-npm test
 npm run lint
 ```

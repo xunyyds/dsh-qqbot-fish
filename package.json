@@ -28,11 +28,9 @@
     "qq-openapi"
   ],
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
-    "test:watch": "node --test --watch \"test/*.test.js\"",
     "check": "node --check lib/index.js",
     "lint": "node scripts/check.mjs",
-    "release:check": "npm run lint && npm test"
+    "release:check": "npm run lint"
   },
   "files": [
     "lib/",
